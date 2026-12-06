@@ -20,6 +20,7 @@ const items = [
   { title: "Produits", url: "/admin/products", icon: Package },
   { title: "Packs", url: "/admin/packs", icon: Gift },
   { title: "Promotions", url: "/admin/promotions", icon: Tag },
+  { title: "Codes Promo", url: "/admin/promo-codes", icon: Megaphone },
   { title: "Commandes", url: "/admin/orders", icon: ShoppingCart },
   { title: "Avis Clients", url: "/admin/feedbacks", icon: MessageSquare },
   { title: "Paramètres", url: "/admin/settings", icon: Settings },
