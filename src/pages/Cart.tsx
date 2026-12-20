@@ -137,7 +137,7 @@ const Cart = () => {
 
   const cartProductIds = items.map((item) => item.product.id);
   const upsellProducts = products
-    .filter((p) => !cartProductIds.includes(p.id) && p.stock > 0)
+    .filter((p) => !cartProductIds.includes(p.id))
     .slice(0, 3);
 
   // If order was submitted successfully from the direct form

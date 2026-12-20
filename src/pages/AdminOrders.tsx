@@ -20,6 +20,7 @@ import {
   Clock,
   Truck,
   CheckCircle,
+  PackageCheck,
   XCircle,
   ChevronDown,
   Trash2,
@@ -90,6 +91,7 @@ import { cn } from "@/lib/utils";
 const statusConfig = {
   pending: { label: "En attente", color: "bg-amber-100 text-amber-700 border-amber-200", icon: Clock },
   confirmed: { label: "Confirmée", color: "bg-blue-100 text-blue-700 border-blue-200", icon: CheckCircle2 },
+  preparing: { label: "En préparation", color: "bg-orange-100 text-orange-700 border-orange-200", icon: PackageCheck },
   shipped: { label: "Expédiée", color: "bg-purple-100 text-purple-700 border-purple-200", icon: Truck },
   delivered: { label: "Livrée", color: "bg-green-100 text-green-700 border-green-200", icon: CheckCircle },
   cancelled: { label: "Annulée", color: "bg-red-100 text-red-700 border-red-200", icon: XCircle },
@@ -283,17 +285,27 @@ const AdminOrders = () => {
   const handleDelete = async () => {
     try {
       if (isBulkDeleting) {
+        if (orders.some((order) => selectedOrderIds.includes(order.id) && order.stock_prepared_at)) {
+          throw new Error("Une commande déjà préparée ne peut pas être supprimée.");
+        }
         await bulkDeleteOrders.mutateAsync(selectedOrderIds);
         toast({ title: `${selectedOrderIds.length} commandes supprimées` });
         setSelectedOrderIds([]);
         setIsBulkDeleting(false);
       } else if (orderToDelete) {
+        if (orders.some((order) => order.id === orderToDelete && order.stock_prepared_at)) {
+          throw new Error("Une commande déjà préparée ne peut pas être supprimée.");
+        }
         await deleteOrder.mutateAsync(orderToDelete);
         toast({ title: "Commande supprimée" });
         setOrderToDelete(null);
       }
     } catch (err) {
-      toast({ title: "Erreur", description: "Impossible de supprimer", variant: "destructive" });
+      toast({
+        title: "Erreur",
+        description: err instanceof Error ? err.message : "Impossible de supprimer",
+        variant: "destructive",
+      });
     }
   };
 
@@ -331,13 +343,18 @@ const AdminOrders = () => {
           notes: editingOrder.notes,
           total,
           status: editingOrder.status,
+          delivery_date: editingOrder.delivery_date,
         },
         items: editingOrder.items,
       });
       toast({ title: "Commande mise à jour" });
       setEditingOrder(null);
     } catch (err) {
-      toast({ title: "Erreur", description: "Impossible de mettre à jour la commande", variant: "destructive" });
+      toast({
+        title: "Erreur",
+        description: err instanceof Error ? err.message : "Impossible de mettre à jour la commande",
+        variant: "destructive",
+      });
     }
   };
 
@@ -388,7 +405,11 @@ const AdminOrders = () => {
         await handleSendFeedbackRequest(order);
       }
     } catch (error) {
-      toast({ title: "Erreur", description: "Impossible de mettre à jour le statut", variant: "destructive" });
+      toast({
+        title: "Erreur",
+        description: error instanceof Error ? error.message : "Impossible de mettre à jour le statut",
+        variant: "destructive",
+      });
     }
   };
 
@@ -575,6 +596,7 @@ const AdminOrders = () => {
                         size="icon"
                         variant="ghost"
                         onClick={() => handleStartEdit(order)}
+                        disabled={!!order.stock_prepared_at}
                         title="Modifier la commande"
                       >
                         <Pencil className="w-4 h-4 text-blue-600" />
@@ -602,6 +624,7 @@ const AdminOrders = () => {
                         variant="ghost"
                         className="text-destructive"
                         onClick={() => setOrderToDelete(order.id)}
+                        disabled={!!order.stock_prepared_at}
                         title="Supprimer la commande"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -680,7 +703,7 @@ const AdminOrders = () => {
                     <Button size="sm" variant="outline" onClick={() => setSelectedOrder(order)} className="gap-1.5 h-9 text-xs flex-1 sm:flex-initial">
                       <Eye className="w-3.5 h-3.5" /> Détails
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleStartEdit(order)} className="gap-1.5 h-9 text-xs flex-1 sm:flex-initial">
+                    <Button size="sm" variant="outline" onClick={() => handleStartEdit(order)} disabled={!!order.stock_prepared_at} className="gap-1.5 h-9 text-xs flex-1 sm:flex-initial">
                       <Pencil className="w-3.5 h-3.5" /> Modifier
                     </Button>
                     <Button size="icon" variant="ghost" onClick={() => openWhatsApp(order)} className="text-green-600 hover:text-green-700 hover:bg-green-50 h-9 w-9 shrink-0">
@@ -689,7 +712,7 @@ const AdminOrders = () => {
                     <Button size="icon" variant="ghost" onClick={() => generateInvoice(order)} className="text-primary h-9 w-9 shrink-0">
                       <FileText className="w-4 h-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" className="text-destructive h-9 w-9 shrink-0" onClick={() => setOrderToDelete(order.id)}>
+                    <Button size="icon" variant="ghost" className="text-destructive h-9 w-9 shrink-0" onClick={() => setOrderToDelete(order.id)} disabled={!!order.stock_prepared_at}>
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
@@ -931,6 +954,16 @@ const AdminOrders = () => {
                     Informations de Livraison
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold uppercase text-muted-foreground">Date de livraison</Label>
+                      <Input
+                        type="date"
+                        required
+                        value={editingOrder.delivery_date}
+                        onChange={(e) => setEditingOrder({ ...editingOrder, delivery_date: e.target.value })}
+                        className="h-11"
+                      />
+                    </div>
                     <div className="space-y-1.5">
                       <Label className="text-xs font-semibold uppercase text-muted-foreground">Nom Complet</Label>
                       <Input

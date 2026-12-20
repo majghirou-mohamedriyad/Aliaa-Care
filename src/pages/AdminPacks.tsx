@@ -369,8 +369,12 @@ const AdminPacks = () => {
         toast({ title: "Pack supprimé" });
         setPackToDelete(null);
       }
-    } catch {
-      toast({ title: "Erreur", description: "Impossible de supprimer", variant: "destructive" });
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: error instanceof Error ? error.message : "Impossible de supprimer",
+        variant: "destructive",
+      });
     }
   };
 

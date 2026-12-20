@@ -41,6 +41,11 @@ const TrackOrder = () => {
   const statusConfig = {
     pending: { label: t("status.pending"), color: "text-amber-600 bg-amber-50", icon: Clock },
     confirmed: { label: t("status.confirmed"), color: "text-blue-600 bg-blue-50", icon: CheckCircle2 },
+    preparing: {
+      label: language === "ar" ? "قيد التحضير" : language === "en" ? "Preparing" : "En préparation",
+      color: "text-orange-600 bg-orange-50",
+      icon: Package,
+    },
     shipped: { label: t("status.shipped"), color: "text-purple-600 bg-purple-50", icon: Truck },
     delivered: { label: t("status.delivered"), color: "text-green-600 bg-green-50", icon: CheckCircle },
     cancelled: { label: t("status.cancelled"), color: "text-red-600 bg-red-50", icon: XCircle },

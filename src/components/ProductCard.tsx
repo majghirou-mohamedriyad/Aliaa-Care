@@ -57,7 +57,6 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (product.stock === 0) return;
     const discountedPrice = promoDiscount > 0 ? Math.round(product.price * (1 - promoDiscount / 100)) : product.price;
     addToCart({ ...product, price: discountedPrice });
     toast({ title: t("productDetail.addedToCart"), description: getTranslated(product, "name", lang) });
@@ -116,23 +115,6 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
             {flashPromo && (
               <FlashCountdown endsAt={flashPromo.ends_at} />
             )}
-            {product.stock === 0 && (
-              <motion.span initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}
-                className="px-3 py-1.5 text-[10px] font-bold tracking-[0.2em] uppercase bg-destructive text-destructive-foreground rounded-sm">
-                {t("common.outOfStock")}
-              </motion.span>
-            )}
-            {product.stock > 0 && product.stock < 5 && (
-              <motion.span initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}
-                className="px-3 py-1.5 text-[10px] font-bold tracking-[0.2em] uppercase bg-destructive/90 text-destructive-foreground rounded-sm animate-pulse">
-                {lang === 'ar' 
-                  ? `متبقي ${product.stock} فقط!` 
-                  : lang === 'en' 
-                  ? `Only ${product.stock} left!` 
-                  : `Plus que ${product.stock} restants !`
-                }
-              </motion.span>
-            )}
           </div>
           <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center pb-6 opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 delay-100">
             <span className="px-6 py-2.5 text-xs font-medium tracking-[0.15em] uppercase bg-background/95 backdrop-blur-md text-foreground shadow-lg rounded-sm">
@@ -186,15 +168,11 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
 
             <Button
               size="sm"
-              disabled={product.stock === 0}
-              className={cn(
-                "rounded-none text-[10px] tracking-[0.1em] uppercase px-3 sm:px-5 h-10 transition-all duration-300",
-                product.stock === 0 ? "bg-muted text-muted-foreground" : "bg-primary hover:bg-primary/90 shadow-md hover:shadow-lg translate-y-0 hover:-translate-y-0.5"
-              )}
+              className={cn("rounded-none text-[10px] tracking-[0.1em] uppercase px-3 sm:px-5 h-10 transition-all duration-300 bg-primary hover:bg-primary/90 shadow-md hover:shadow-lg translate-y-0 hover:-translate-y-0.5")}
               onClick={handleAddToCart}
             >
               <ShoppingBag className="w-3.5 h-3.5 sm:ltr:mr-2 sm:rtl:ml-2" />
-              <span className="hidden sm:inline">{product.stock === 0 ? t("common.outOfStockShort") : t("common.add")}</span>
+              <span className="hidden sm:inline">{t("common.add")}</span>
             </Button>
           </div>
         </div>

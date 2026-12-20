@@ -139,7 +139,7 @@ export function useClientProducts() {
 
   const isOutOfStock = (productId: string) => {
     const p = rawProducts.find((p) => p.id === productId);
-    return p ? !p.active || p.stock <= 0 : true;
+    return p ? !p.active : true;
   };
 
   return {

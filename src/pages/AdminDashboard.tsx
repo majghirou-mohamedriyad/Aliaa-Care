@@ -1,6 +1,8 @@
 
+import { Link } from "react-router-dom";
 import { useOrders } from "@/hooks/useOrders";
 import { useProducts } from "@/hooks/useProducts";
+import { useInventory } from "@/hooks/useInventory";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   TrendingUp, 
@@ -18,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 const AdminDashboard = () => {
   const { data: orders = [], isLoading: ordersLoading } = useOrders();
   const { data: products = [], isLoading: productsLoading } = useProducts();
+  const { data: inventory = [], isLoading: inventoryLoading, isError: inventoryError } = useInventory();
 
   const confirmedOrders = orders.filter(o => o.status !== 'cancelled');
   const totalRevenue = confirmedOrders.reduce((acc, o) => acc + o.total, 0);
@@ -40,7 +43,10 @@ const AdminDashboard = () => {
     .sort((a, b) => b.sales - a.sales)
     .slice(0, 5);
 
-  const lowStockProducts = products.filter(p => p.stock < 5 && p.active);
+  const productsById = new Map(products.map((product) => [product.id, product]));
+  const lowStockProducts = inventory.filter((item) =>
+    item.initialized && (item.physical_low || item.available_low)
+  );
 
   const stats = [
     { 
@@ -80,6 +86,7 @@ const AdminDashboard = () => {
   const statusColors: Record<string, string> = {
     pending: "bg-yellow-500/10 text-yellow-600 border-yellow-500/20",
     confirmed: "bg-blue-500/10 text-blue-600 border-blue-500/20",
+    preparing: "bg-orange-500/10 text-orange-600 border-orange-500/20",
     shipped: "bg-purple-500/10 text-purple-600 border-purple-500/20",
     delivered: "bg-green-500/10 text-green-600 border-green-500/20",
     cancelled: "bg-red-500/10 text-red-600 border-red-500/20",
@@ -88,6 +95,7 @@ const AdminDashboard = () => {
   const statusLabels: Record<string, string> = {
     pending: "En attente",
     confirmed: "Confirmée",
+    preparing: "En préparation",
     shipped: "Expédiée",
     delivered: "Livrée",
     cancelled: "Annulée",
@@ -205,28 +213,42 @@ const AdminDashboard = () => {
                 <AlertTriangle className="h-4 w-4 text-orange-500" />
                 Alertes Stock
               </CardTitle>
-              {lowStockProducts.length > 0 && (
-                <Badge variant="destructive" className="font-normal">{lowStockProducts.length} alertes</Badge>
-              )}
+              <div className="flex items-center gap-2">
+                {!inventoryLoading && !inventoryError && lowStockProducts.length > 0 && (
+                  <Badge variant="destructive" className="font-normal">{lowStockProducts.length} alertes</Badge>
+                )}
+                <Link to="/admin/inventory" className="text-xs font-medium text-primary hover:underline">Gérer</Link>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {lowStockProducts.length > 0 ? lowStockProducts.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between p-3 rounded-xl border border-orange-500/20 bg-orange-500/5">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-lg border border-border overflow-hidden bg-background">
-                        <img src={p.images[0] || "/placeholder.svg"} alt={p.name} className="h-full w-full object-cover" />
+                {inventoryError ? (
+                  <p className="py-6 text-center text-sm text-destructive">Impossible de charger les alertes de stock.</p>
+                ) : lowStockProducts.length > 0 ? (
+                  lowStockProducts.map((item) => {
+                    const product = productsById.get(item.product_id);
+                    return (
+                      <div key={item.product_id} className="flex items-center justify-between p-3 rounded-xl border border-orange-500/20 bg-orange-500/5">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-lg border border-border overflow-hidden bg-background">
+                            <img src={product?.images[0] || "/placeholder.svg"} alt={item.product_name} className="h-full w-full object-cover" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium">{item.product_name}</p>
+                            <p className="text-xs text-orange-600 font-medium">
+                              Disponible : {item.available_quantity} {item.unit} · seuil : {item.reorder_threshold} {item.unit}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge variant="outline" className="bg-orange-500/10 text-orange-600 border-orange-200">
+                          Seuil bas
+                        </Badge>
                       </div>
-                      <div>
-                        <p className="text-sm font-medium">{p.name}</p>
-                        <p className="text-xs text-orange-600 font-medium">Stock critique: {p.stock}</p>
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="bg-orange-500/10 text-orange-600 border-orange-200">
-                      Rupture proche
-                    </Badge>
-                  </div>
-                )) : (
+                    );
+                  })
+                ) : inventoryLoading ? (
+                  <p className="py-6 text-center text-sm text-muted-foreground">Chargement des stocks...</p>
+                ) : (
                   <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
                     <div className="h-12 w-12 rounded-full bg-green-500/10 flex items-center justify-center mb-3">
                       <Package className="h-6 w-6 text-green-600" />

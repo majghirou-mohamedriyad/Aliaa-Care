@@ -893,7 +893,7 @@ export const DirectOrderForm = ({
         {/* Submit Button */}
         <Button
           type="submit"
-          disabled={isSubmitting || (!isCart && product?.stock === 0) || (isCart && cartItems.length === 0)}
+          disabled={isSubmitting || (isCart && cartItems.length === 0)}
           className="w-full h-12 sm:h-14 rounded-lg bg-primary hover:bg-primary/95 text-primary-foreground font-bold text-xs sm:text-sm tracking-wider uppercase shadow-md shadow-primary/20 transition-all active:scale-[0.99] flex items-center justify-center gap-2 px-3"
         >
           {isSubmitting ? (

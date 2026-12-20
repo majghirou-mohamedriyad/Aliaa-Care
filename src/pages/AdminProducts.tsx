@@ -13,6 +13,7 @@ import {
   DbProduct 
 } from "@/hooks/useProducts";
 import { useCategories } from "@/hooks/useCategories";
+import { useInventory } from "@/hooks/useInventory";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -87,7 +88,6 @@ interface EditingProduct {
   materials_en: string;
   weight?: string;
   weight_prices: { weight: string | number; price: number }[];
-  stock: number;
   active: boolean;
   visible: boolean;
   featured: boolean;
@@ -104,13 +104,14 @@ const emptyProduct: EditingProduct = {
   name: "", slug: "", price: 0, description: "", long_description: "", ritual: "",
   materials: "", name_ar: "", name_en: "", description_ar: "", description_en: "",
   long_description_ar: "", long_description_en: "", ritual_ar: "", ritual_en: "", materials_ar: "", materials_en: "",
-  weight: undefined, weight_prices: [], images: [], stock: 10, active: true, visible: true,
+  weight: undefined, weight_prices: [], images: [], active: true, visible: true,
   featured: false, is_new: false, free_shipping: false, category_ids: [], flavors: [], flavors_ar: [], flavors_en: [],
 };
 
 const AdminProducts = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: products = [], isLoading } = useProducts();
+  const { data: inventory = [] } = useInventory();
   const { data: categories = [] } = useCategories();
   const addProduct = useAddProduct();
   const updateProduct = useUpdateProduct();
@@ -186,7 +187,6 @@ const AdminProducts = () => {
           materials_en: p.materials_en || "",
           weight: p.weight ? String(p.weight) : undefined,
           weight_prices: weightPrices,
-          stock: p.stock,
           active: p.active,
           visible: p.visible,
           featured: p.featured ?? false,
@@ -230,8 +230,15 @@ const AdminProducts = () => {
   // KPI Calculations
   const totalProducts = products.length;
   const activeProducts = products.filter((p) => p.active).length;
-  const lowStockProducts = products.filter((p) => p.stock > 0 && p.stock < 5 && p.active).length;
-  const outOfStockProducts = products.filter((p) => p.stock === 0 && p.active).length;
+  const inventoryById = new Map(inventory.map((item) => [item.product_id, item]));
+  const lowStockProducts = products.filter((p) => {
+    const item = inventoryById.get(p.id);
+    return p.active && item?.initialized && (item.physical_low || item.available_low);
+  }).length;
+  const outOfStockProducts = products.filter((p) => {
+    const item = inventoryById.get(p.id);
+    return p.active && item?.initialized && item.available_quantity === 0;
+  }).length;
   const freeShippingProducts = products.filter((p) => p.free_shipping).length;
 
   // Filtered list
@@ -249,8 +256,14 @@ const AdminProducts = () => {
 
     if (statusFilter === "active") return p.active;
     if (statusFilter === "inactive") return !p.active;
-    if (statusFilter === "low_stock") return p.stock > 0 && p.stock < 5;
-    if (statusFilter === "out_of_stock") return p.stock === 0;
+    if (statusFilter === "low_stock") {
+      const item = inventoryById.get(p.id);
+      return item?.initialized === true && (item.physical_low || item.available_low);
+    }
+    if (statusFilter === "out_of_stock") {
+      const item = inventoryById.get(p.id);
+      return item?.initialized === true && item.available_quantity === 0;
+    }
     if (statusFilter === "free_shipping") return !!p.free_shipping;
 
     return true;
@@ -354,7 +367,6 @@ const AdminProducts = () => {
             materials_en: editingProduct.materials_en,
             weight: baseWeight,
             weight_prices: editingProduct.weight_prices || [],
-            stock: editingProduct.stock,
             active: editingProduct.active,
             visible: editingProduct.visible,
             featured: editingProduct.featured,
@@ -389,7 +401,6 @@ const AdminProducts = () => {
           materials_en: editingProduct.materials_en,
           weight: baseWeight,
           weight_prices: editingProduct.weight_prices || [],
-          stock: editingProduct.stock,
           active: editingProduct.active,
           visible: editingProduct.visible,
           featured: editingProduct.featured,
@@ -431,7 +442,11 @@ const AdminProducts = () => {
         setProductToDelete(null);
       }
     } catch (err) {
-      toast({ title: "Erreur", description: "Impossible de supprimer", variant: "destructive" });
+      toast({
+        title: "Erreur",
+        description: err instanceof Error ? err.message : "Impossible de supprimer",
+        variant: "destructive",
+      });
     }
   };
 
@@ -468,8 +483,8 @@ const AdminProducts = () => {
     { id: "all", label: "Tous", count: totalProducts },
     { id: "active", label: "En ligne", count: activeProducts },
     { id: "inactive", label: "Inactifs", count: totalProducts - activeProducts },
-    { id: "low_stock", label: "Stock faible", count: lowStockProducts, isAlert: lowStockProducts > 0 },
-    { id: "out_of_stock", label: "Rupture", count: outOfStockProducts, isAlert: outOfStockProducts > 0 },
+    { id: "low_stock", label: "Seuil bas", count: lowStockProducts, isAlert: lowStockProducts > 0 },
+    { id: "out_of_stock", label: "Disponible à 0", count: outOfStockProducts, isAlert: outOfStockProducts > 0 },
     { id: "free_shipping", label: "Livraison offerte", count: freeShippingProducts },
   ] as const;
 
@@ -589,7 +604,7 @@ const AdminProducts = () => {
             <span className="text-xs text-muted-foreground">alertes</span>
           </div>
           <p className="text-[11px] text-muted-foreground">
-            {outOfStockProducts} épuisés · {lowStockProducts} stock faible
+            {outOfStockProducts} disponibles à 0 · {lowStockProducts} seuil bas
           </p>
         </div>
 
@@ -759,6 +774,7 @@ const AdminProducts = () => {
                   const productCats = p.category_ids.map((cid) => categories.find((c) => c.id === cid)).filter(Boolean);
                   const isSelected = selectedIds.includes(p.id);
                   const hasWeightPrices = p.weight_prices && p.weight_prices.length > 1;
+                  const stockInfo = inventoryById.get(p.id);
 
                   return (
                     <tr 
@@ -856,22 +872,11 @@ const AdminProducts = () => {
 
                       {/* Stock avec Pastille d'état */}
                       <td className="p-4 text-center">
-                        {p.stock === 0 ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">
-                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                            Rupture
-                          </span>
-                        ) : p.stock < 5 && p.active ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                            {p.stock} restant(s)
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            {p.stock} unités
-                          </span>
-                        )}
+                        {stockInfo?.initialized
+                          ? <span className={cn("text-xs font-medium", stockInfo.available_low && "text-amber-700")}>
+                              {stockInfo.available_quantity} {stockInfo.unit} disponible(s)
+                            </span>
+                          : <span className="text-xs text-muted-foreground">À initialiser</span>}
                       </td>
 
                       {/* Livraison Gratuite (Quick Toggle) */}
@@ -1042,6 +1047,7 @@ const AdminProducts = () => {
             {filtered.map((p) => {
               const productCats = p.category_ids.map((cid) => categories.find((c) => c.id === cid)).filter(Boolean);
               const isSelected = selectedIds.includes(p.id);
+              const stockInfo = inventoryById.get(p.id);
 
               return (
                 <div 
@@ -1070,11 +1076,11 @@ const AdminProducts = () => {
 
                       {/* Badges d'état flottants */}
                       <div className="absolute top-2.5 right-2.5 flex flex-col gap-1 items-end">
-                        {p.stock === 0 ? (
-                          <Badge variant="destructive" className="text-[10px] font-bold shadow-xs">Rupture</Badge>
-                        ) : p.stock < 5 && p.active && (
-                          <Badge className="text-[10px] bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-xs">Stock faible</Badge>
-                        )}
+                        {!stockInfo?.initialized ? (
+                          <Badge variant="secondary" className="text-[10px]">À initialiser</Badge>
+                        ) : stockInfo.physical_low || stockInfo.available_low ? (
+                          <Badge className="text-[10px] bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-xs">Seuil bas</Badge>
+                        ) : null}
                         {p.featured && (
                           <Badge className="text-[10px] bg-amber-500/90 text-white font-bold shadow-xs">
                             <Star className="w-2.5 h-2.5 fill-current mr-1" /> Vedette
@@ -1105,11 +1111,10 @@ const AdminProducts = () => {
                         <span className="text-base font-bold text-foreground font-sans">
                           {p.price.toLocaleString()} DH
                         </span>
-                        <span className={cn(
-                          "text-xs font-semibold",
-                          p.stock === 0 ? "text-destructive" : p.stock < 5 ? "text-amber-600" : "text-muted-foreground"
-                        )}>
-                          {p.stock === 0 ? "Épuisé" : `${p.stock} en stock`}
+                        <span className={cn("text-xs font-semibold", stockInfo?.available_low && "text-amber-600")}>
+                          {stockInfo?.initialized
+                            ? `${stockInfo.available_quantity} ${stockInfo.unit} disponible(s)`
+                            : "Stock à initialiser"}
                         </span>
                       </div>
                     </div>
@@ -1200,22 +1205,7 @@ const AdminProducts = () => {
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-semibold mb-1.5 block text-foreground">Stock</label>
-                        <Input 
-                          type="number" 
-                          min="0"
-                          placeholder="0"
-                          value={editingProduct.stock === 0 ? "" : editingProduct.stock} 
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setEditingProduct({ ...editingProduct, stock: val === "" ? 0 : Math.max(0, Math.floor(Number(val))) });
-                          }}
-                          onKeyDown={(e) => ["e", "E", "+", "-", ".", ","].includes(e.key) && e.preventDefault()}
-                          className="rounded-xl h-10 text-xs sm:text-sm"
-                        />
-                      </div>
+                    <div className="grid grid-cols-1 gap-4">
                       <div>
                         <label className="text-xs font-semibold mb-1.5 block text-foreground">En Ligne</label>
                         <div className="flex items-center h-10 gap-2.5 px-3 rounded-xl border border-border/60 bg-muted/20">

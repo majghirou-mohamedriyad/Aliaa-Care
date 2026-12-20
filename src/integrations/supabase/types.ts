@@ -109,11 +109,14 @@ export type Database = {
       orders: {
         Row: {
           created_at: string
+          delivery_date: string
           id: string
+          inventory_tracking_started_at: string | null
           order_number: string
           total: number
           total_cost: number
           status: string
+          stock_prepared_at: string | null
           customer_name: string
           customer_phone: string
           customer_address: string
@@ -123,11 +126,14 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          delivery_date?: string
           id?: string
+          inventory_tracking_started_at?: string | null
           order_number: string
           total?: number
           total_cost?: number
           status?: string
+          stock_prepared_at?: string | null
           customer_name: string
           customer_phone: string
           customer_address: string
@@ -137,11 +143,14 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          delivery_date?: string
           id?: string
+          inventory_tracking_started_at?: string | null
           order_number?: string
           total?: number
           total_cost?: number
           status?: string
+          stock_prepared_at?: string | null
           customer_name?: string
           customer_phone?: string
           customer_address?: string
@@ -396,6 +405,102 @@ export type Database = {
         }
         Relationships: []
       }
+      product_inventory: {
+        Row: {
+          initialized: boolean
+          on_hand: number
+          product_id: string
+          reorder_threshold: number
+          unit: "kg" | "g" | "l" | "ml" | "piece"
+          updated_at: string
+        }
+        Insert: {
+          initialized?: boolean
+          on_hand?: number
+          product_id: string
+          reorder_threshold?: number
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          initialized?: boolean
+          on_hand?: number
+          product_id?: string
+          reorder_threshold?: number
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      order_stock_reservations: {
+        Row: {
+          is_active: boolean
+          order_id: string
+          prepared_at: string | null
+          product_id: string
+          required_quantity: number
+          reserved_quantity: number
+          updated_at: string
+        }
+        Insert: {
+          is_active?: boolean
+          order_id: string
+          prepared_at?: string | null
+          product_id: string
+          required_quantity: number
+          reserved_quantity?: number
+          updated_at?: string
+        }
+        Update: {
+          is_active?: boolean
+          order_id?: string
+          prepared_at?: string | null
+          product_id?: string
+          required_quantity?: number
+          reserved_quantity?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      inventory_movements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          movement_type: string
+          order_id: string | null
+          product_id: string | null
+          product_name: string
+          quantity_delta: number
+          reason: string
+          unit: "kg" | "g" | "l" | "ml" | "piece"
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          movement_type: string
+          order_id?: string | null
+          product_id?: string | null
+          product_name: string
+          quantity_delta: number
+          reason: string
+          unit: "kg" | "g" | "l" | "ml" | "piece"
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          movement_type?: string
+          order_id?: string | null
+          product_id?: string | null
+          product_name?: string
+          quantity_delta?: number
+          reason?: string
+          unit?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -536,7 +641,61 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      admin_get_inventory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          available_low: boolean
+          available_quantity: number
+          initialized: boolean
+          on_hand: number
+          physical_low: boolean
+          product_id: string
+          product_name: string
+          reorder_threshold: number
+          reserved_quantity: number
+          unit: "kg" | "g" | "l" | "ml" | "piece"
+        }[]
+      }
+      admin_set_product_inventory: {
+        Args: {
+          p_movement_type?: string
+          p_on_hand: number
+          p_product_id: string
+          p_reason: string
+          p_reorder_threshold: number
+          p_unit: string
+        }
+        Returns: undefined
+      }
+      admin_get_preparation: {
+        Args: { p_for_date: string }
+        Returns: {
+          customer_name: string
+          customer_phone: string
+          delivery_date: string
+          order_id: string
+          order_number: string
+          product_id: string
+          product_name: string
+          required_quantity: number
+          reserved_quantity: number
+          stock_prepared_at: string | null
+          to_prepare: number
+          unit: "kg" | "g" | "l" | "ml" | "piece"
+        }[]
+      }
+      admin_mark_order_prepared: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
+      admin_update_order_details: {
+        Args: {
+          p_items: Json
+          p_order_id: string
+          p_updates: Json
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

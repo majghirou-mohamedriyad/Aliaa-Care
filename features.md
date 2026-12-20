@@ -11,12 +11,18 @@ Suivre en temps réel les quantités disponibles en stock et anticiper les besoi
 
 ### Fonctionnement prévu
 - **Saisie manuelle du stock :**
-  - Possibilité d'enregistrer et de mettre à jour manuellement le stock disponible pour chaque produit (ex. : `10 kg` de granola).
-- **Déduction automatique à la confirmation :**
-  - Dès qu'une commande passe au statut **Confirmé**, la quantité commandée est automatiquement déduite du stock disponible (et remise en stock automatiquement en cas d'annulation).
-  - *Exemple :* Stock initial de `10 kg` de granola → Commande de `0,5 kg` confirmée → Le stock restant affiché passe automatiquement à `9,5 kg`.
+  - Unités configurables par produit : kg, g, L, ml ou pièce(s), avec un seuil d'alerte et un motif obligatoire pour chaque ajustement.
+  - Les quantités historiques du champ `products.stock` ne sont pas reprises : chaque stock doit être initialisé manuellement.
+- **Réservation à la confirmation et consommation à la préparation :**
+  - La confirmation réserve immédiatement la quantité disponible. Le stock disponible diminue, mais le stock physique n'est consommé qu'à la validation de la préparation.
+  - Une commande reste confirmable même si le stock est insuffisant : le manque est calculé et affiché comme quantité à produire/ajouter.
+  - Une annulation avant préparation libère la réservation. Après préparation, tout retour au stock doit être enregistré manuellement avec son motif.
+  - Une modification d'une commande suivie ajuste sa réservation dans la même transaction.
+  - Les produits des packs et leurs variantes partagent le stock du produit correspondant.
+  - *Exemple :* Stock physique de `10 kg` de granola → Commande de `0,5 kg` confirmée → `9,5 kg` disponibles; à la préparation, `0,5 kg` sont consommés du stock physique.
 - **Comparaison « Disponible sur stock » vs « À préparer / ajouter » :**
-  - Sur la liste de préparation du matin, calcul automatique entre le besoin des commandes et le stock disponible.
+  - La page **Préparation** filtre par date et ne retient que les commandes au statut **En préparation**.
+  - La préparation n'est validable que lorsque toutes les quantités manquantes ont été ajoutées.
   - *Exemple :* Besoin total de `6 kg` de granola avec `5 kg` disponibles en stock → Affichage clair : **`5 kg` dispo sur stock** et **`1 kg` à préparer / ajouter**.
 - **Alerte de re-production :**
   - Définition d'un seuil d'alerte par produit (ex. : `2 kg` de granola).
@@ -87,6 +93,6 @@ Suivre chaque étape de la commande, de la réception jusqu'à l'encaissement fi
 
 ## ✅ Points validés
 
-1. **Déduction du stock (Produits & Packs) :** Déduction automatique des produits (ainsi que des produits composant chaque pack) dès que la commande passe au statut **Confirmé** *(remise en stock automatique en cas d'annulation)*.
+1. **Stock (Produits & Packs) :** Réservation du stock disponible au statut **Confirmé**; consommation physique au moment de valider la préparation; libération automatique si la commande est annulée avant cette étape. Un retour après préparation reste manuel.
 2. **Statut déclencheur pour la livraison :** Passage au statut **En phase de préparation**.
 3. **Agence de livraison :** Intégration avec l'API **ORTALOG** *(en attente des identifiants API pour le déploiement final)*.

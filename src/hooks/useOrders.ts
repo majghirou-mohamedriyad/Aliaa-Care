@@ -7,7 +7,9 @@ export interface DbOrder {
   total: number;
   total_cost: number;
   created_at: string;
-  status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+  status: 'pending' | 'confirmed' | 'preparing' | 'shipped' | 'delivered' | 'cancelled';
+  delivery_date: string;
+  stock_prepared_at: string | null;
   customer_name: string;
   customer_phone: string;
   customer_address: string;
@@ -44,6 +46,7 @@ export function useUpdateOrderStatus() {
         date: new Date().toISOString(),
         label: status === 'pending' ? 'En attente' : 
                status === 'confirmed' ? 'Confirmée' : 
+               status === 'preparing' ? 'En préparation' :
                status === 'shipped' ? 'Expédiée' : 
                status === 'delivered' ? 'Livrée' : 'Annulée'
       };
@@ -117,30 +120,12 @@ export function useUpdateOrderDetails() {
         notes?: string;
         total: number;
         status: DbOrder['status'];
+        delivery_date: string;
       };
       items: { id?: string; product_id: string | null; product_name: string; quantity: number; unit_price: number; cost_price: number; selected_flavors?: string[]; selected_weight?: string | number | null }[];
     }) => {
       const { id, updates, items } = input;
-      
-      // 1. Update order record
-      const { error: orderError } = await supabase
-        .from("orders")
-        .update(updates)
-        .eq("id", id);
-      if (orderError) throw orderError;
-
-      // 2. Refresh items: delete and re-insert
-      const { error: deleteError } = await supabase
-        .from("order_items")
-        .delete()
-        .eq("order_id", id);
-      if (deleteError) throw deleteError;
-
-      if (items.length > 0) {
-        // Sanitize every item to guarantee a uniform schema for PostgREST
-        // and avoid inserting mismatched columns, extraneous 'id', or invalid UUIDs
-        const sanitizedItems = items.map((item) => ({
-          order_id: id,
+      const sanitizedItems = items.map((item) => ({
           product_id: item.product_id && String(item.product_id).trim() !== "" ? String(item.product_id).trim() : null,
           product_name: item.product_name,
           quantity: Math.max(1, Number(item.quantity) || 1),
@@ -148,16 +133,14 @@ export function useUpdateOrderDetails() {
           cost_price: Number(item.cost_price) || 0,
           selected_weight: item.selected_weight !== undefined && item.selected_weight !== null ? String(item.selected_weight) : null,
           selected_flavors: Array.isArray(item.selected_flavors) ? item.selected_flavors : []
-        }));
+      }));
 
-        const { error: insertError } = await supabase
-          .from("order_items")
-          .insert(sanitizedItems);
-        if (insertError) {
-          console.error("Error inserting order items:", insertError);
-          throw insertError;
-        }
-      }
+      const { error } = await supabase.rpc("admin_update_order_details", {
+        p_order_id: id,
+        p_updates: updates,
+        p_items: sanitizedItems,
+      });
+      if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
   });

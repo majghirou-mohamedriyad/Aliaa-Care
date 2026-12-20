@@ -7,7 +7,6 @@ import {
   ChevronRight, 
   ArrowRight, 
   ShoppingBag, 
-  Flame, 
   Truck,
   Leaf,
   ShieldCheck,
@@ -148,8 +147,6 @@ const ProductDetail = () => {
   const productLongDescription = getTranslated(product, "longDescription", lang) || product.longDescription;
   const productRitual = getTranslated(product, "ritual", lang) || (product as any).ritual || productLongDescription;
   const productMaterials = getTranslated(product, "materials", lang) || product.materials;
-  const isAvailable = product.stock > 0;
-
   return (
     <>
       <SEOManager
@@ -170,7 +167,7 @@ const ProductDetail = () => {
           images: product.images,
           price: discountedPrice,
           priceCurrency: "MAD",
-          availability: isAvailable ? "InStock" : "OutOfStock",
+          availability: "InStock",
           shippingDetails: {
             price: (product.free_shipping || discountedPrice >= freeShippingThreshold) ? 0 : 40,
             currency: "MAD",
@@ -279,11 +276,6 @@ const ProductDetail = () => {
                       </span>
                     )}
 
-                    {product.stock === 0 && (
-                      <span className="px-3 py-1 text-[11px] font-bold tracking-wider uppercase bg-destructive text-destructive-foreground rounded-full shadow-sm">
-                        {t("common.outOfStock")}
-                      </span>
-                    )}
                   </div>
 
                   {/* Flèches de navigation image */}
@@ -406,25 +398,6 @@ const ProductDetail = () => {
                   </div>
                 )}
 
-                {/* Stock FOMO Alert */}
-                {product.stock > 0 && product.stock < 5 && (
-                  <div className="flex items-center gap-2 text-destructive animate-pulse bg-destructive/5 border border-destructive/10 px-3.5 py-2 rounded-lg">
-                    <Flame className="w-4 h-4 text-destructive shrink-0" />
-                    <p className="text-xs font-semibold">
-                      {lang === 'ar' 
-                        ? `عجّل! المتبقي ${product.stock} قطع فقط في المخزون!` 
-                        : lang === 'en' 
-                        ? `Hurry up! Only ${product.stock} items left in stock!` 
-                        : `Forte demande ! Plus que ${product.stock} exemplaires disponibles.`}
-                    </p>
-                  </div>
-                )}
-
-                {product.stock === 0 && (
-                  <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive text-xs font-bold uppercase tracking-wider">
-                    {t("common.outOfStock")}
-                  </div>
-                )}
               </div>
 
               {/* Choix du Poids / Contenance */}
@@ -499,12 +472,11 @@ const ProductDetail = () => {
                   <Button
                     size="lg"
                     onClick={handleAddToCart}
-                    disabled={product.stock === 0}
                     className="flex-1 rounded-xl h-12 sm:h-14 text-xs sm:text-sm tracking-wider uppercase py-0 flex items-center justify-center gap-2 btn-premium shadow-md shadow-primary/10 disabled:opacity-50"
                   >
                     <ShoppingBag className="w-4 h-4 shrink-0" />
                     <span className="truncate">
-                      {product.stock === 0 ? t("common.unavailable") : t("common.addToCart")}
+                      {t("common.addToCart")}
                     </span>
                   </Button>
                 </div>
@@ -662,7 +634,6 @@ const ProductDetail = () => {
             onClick={() => {
               document.getElementById('direct-order-section')?.scrollIntoView({ behavior: 'smooth' });
             }}
-            disabled={product.stock === 0}
             className="h-10 px-4 text-xs font-bold uppercase tracking-wider bg-primary hover:bg-primary/95 text-primary-foreground rounded-lg shadow-md"
           >
             {lang === 'ar' ? "اطلب الآن" : lang === 'en' ? "Order Now" : "Commander"}

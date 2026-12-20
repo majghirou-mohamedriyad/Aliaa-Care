@@ -19,7 +19,8 @@ const LivreurDashboard = () => {
   const activeOrders = useMemo(() => {
     const query = search.trim().toLowerCase();
     return orders.filter((order) => {
-      if (!["confirmed", "shipped"].includes(order.status)) return false;
+      if (!["confirmed", "preparing", "shipped"].includes(order.status)) return false;
+      if (order.status === "preparing" && !order.stock_prepared_at) return false;
       if (!query) return true;
       return [
         order.order_number,
@@ -97,7 +98,7 @@ const LivreurDashboard = () => {
                       <p className="truncate font-mono font-semibold text-primary">#{order.order_number}</p>
                     </div>
                     <Badge className="shrink-0" variant={order.status === "shipped" ? "default" : "secondary"}>
-                      {order.status === "shipped" ? "Expédiée" : "Confirmée"}
+                      {order.status === "shipped" ? "Expédiée" : order.status === "preparing" ? "Prête à livrer" : "Confirmée"}
                     </Badge>
                   </div>
                   <div className="space-y-3 p-3 sm:p-4">
@@ -189,13 +190,13 @@ const LivreurDashboard = () => {
                     </Button>
                     <Button
                       className="h-11 min-w-0 gap-1 px-2 text-xs sm:gap-2 sm:px-4 sm:text-sm"
-                      disabled={updateStatus.isPending}
+                      disabled={updateStatus.isPending || order.status === "confirmed"}
                       onClick={() => handleStatus(order.id, "delivered", order.status_history)}
                     >
                       {updateStatus.isPending
                         ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
                         : <Truck className="h-4 w-4 shrink-0" />}
-                      Livrée
+                      {order.status === "confirmed" ? "En préparation" : "Livrée"}
                     </Button>
                   </div>
                 </CardContent>
