@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { CheckCircle2, Clock3, Loader2, MapPin, Phone, Search, Truck, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, Clock3, FileText, Loader2, MapPin, Phone, Search, Truck, XCircle } from "lucide-react";
 import { useOrders, useUpdateOrderStatus } from "@/hooks/useOrders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -115,7 +115,8 @@ const LivreurDashboard = () => {
                         href={`tel:${order.customer_phone}`}
                         className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md border px-3 font-medium hover:bg-muted"
                       >
-                        <Phone className="h-4 w-4" /> Appeler
+                        <Phone className="h-4 w-4 shrink-0" />
+                        <span>Appeler · {order.customer_phone}</span>
                       </a>
                       <span className="inline-flex min-w-0 items-center gap-2 text-muted-foreground">
                         <Clock3 className="h-4 w-4" />
@@ -126,6 +127,57 @@ const LivreurDashboard = () => {
                       <span className="ml-auto shrink-0 font-semibold">{order.total.toLocaleString("fr-MA")} DH</span>
                     </div>
                   </div>
+                  <details className="group border-t border-border">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3 text-sm font-medium text-primary sm:px-4 [&::-webkit-details-marker]:hidden">
+                      <span>
+                        Détails de la commande ({order.items?.length ?? 0} article{order.items?.length === 1 ? "" : "s"})
+                      </span>
+                      <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                    </summary>
+                    <div className="space-y-3 px-3 pb-4 sm:px-4">
+                      {order.items?.length ? (
+                        <ul className="divide-y divide-border rounded-md border border-border">
+                          {order.items.map((item, index) => (
+                            <li
+                              key={item.id ?? `${item.product_id ?? item.product_name}-${index}`}
+                              className="flex flex-col gap-1 p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+                            >
+                              <div className="min-w-0">
+                                <p className="break-words text-sm font-medium">
+                                  {item.quantity} × {item.product_name}
+                                </p>
+                                {item.selected_weight && (
+                                  <p className="text-xs text-muted-foreground">
+                                    Poids : {item.selected_weight}
+                                    {/^\d+(\.\d+)?$/.test(String(item.selected_weight).trim()) ? " g" : ""}
+                                  </p>
+                                )}
+                                {item.selected_flavors && item.selected_flavors.length > 0 && (
+                                  <p className="break-words text-xs text-muted-foreground">
+                                    Options : {item.selected_flavors.join(", ")}
+                                  </p>
+                                )}
+                              </div>
+                              <p className="shrink-0 text-sm font-medium sm:text-right">
+                                {(item.unit_price * item.quantity).toLocaleString("fr-MA")} DH
+                              </p>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">Aucun détail d’article disponible.</p>
+                      )}
+                      {order.notes && (
+                        <div className="flex items-start gap-2 rounded-md bg-muted/50 p-3 text-sm">
+                          <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                          <p className="min-w-0 break-words">
+                            <span className="font-medium">Note de livraison : </span>
+                            {order.notes}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </details>
                   <div className="grid grid-cols-2 gap-2 border-t border-border p-3">
                     <Button
                       variant="outline"
