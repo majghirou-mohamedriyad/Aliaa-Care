@@ -1,9 +1,17 @@
 import { FormEvent, useEffect, useState } from "react";
-import { AlertTriangle, Loader2, PackagePlus, Save, Warehouse } from "lucide-react";
+import { AlertTriangle, Loader2, PackagePlus, Plus, Save, Warehouse } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useInventory, useSetProductInventory, InventoryItem, InventoryUnit } from "@/hooks/useInventory";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -33,11 +41,18 @@ const AdminInventory = () => {
   const { toast } = useToast();
   const [forms, setForms] = useState<Record<string, InventoryForm>>({});
   const [production, setProduction] = useState<Record<string, { amount: string; reason: string }>>({});
+  const [isAddStockOpen, setIsAddStockOpen] = useState(false);
+  const [newProductId, setNewProductId] = useState("");
+  const [newOnHand, setNewOnHand] = useState("0");
+  const [newUnit, setNewUnit] = useState<InventoryUnit>("piece");
+  const [newThreshold, setNewThreshold] = useState("0");
+  const [newReason, setNewReason] = useState("");
 
   useEffect(() => {
     setForms((current) => {
       const next = { ...current };
       for (const item of inventory) {
+        if (!item.initialized) continue;
         next[item.product_id] ??= {
           onHand: String(item.on_hand),
           unit: item.unit,
@@ -150,7 +165,53 @@ const AdminInventory = () => {
   };
 
   const lowCount = inventory.filter((item) => item.initialized && (item.physical_low || item.available_low)).length;
-  const uninitializedCount = inventory.filter((item) => !item.initialized).length;
+  const uninitializedProducts = inventory.filter((item) => !item.initialized);
+  const initializedProducts = inventory.filter((item) => item.initialized);
+  const uninitializedCount = uninitializedProducts.length;
+
+  const openAddStock = () => {
+    const firstProduct = uninitializedProducts[0];
+    setNewProductId(firstProduct?.product_id ?? "");
+    setNewOnHand("0");
+    setNewUnit(firstProduct?.unit ?? "piece");
+    setNewThreshold("0");
+    setNewReason("");
+    setIsAddStockOpen(true);
+  };
+
+  const initializeStock = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const product = uninitializedProducts.find((item) => item.product_id === newProductId);
+    const onHand = Number(newOnHand);
+    const threshold = Number(newThreshold);
+    if (!product || !Number.isFinite(onHand) || onHand < 0 ||
+      !Number.isFinite(threshold) || threshold < 0 || !newReason.trim()) {
+      toast({
+        title: "Informations incomplètes",
+        description: "Sélectionnez un produit, indiquez des quantités valides et saisissez un motif.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await updateInventory.mutateAsync({
+        productId: product.product_id,
+        onHand,
+        unit: newUnit,
+        reorderThreshold: threshold,
+        reason: newReason.trim(),
+      });
+      setIsAddStockOpen(false);
+      toast({ title: "Stock initialisé", description: `Le stock de ${product.product_name} a été ajouté.` });
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: error instanceof Error ? error.message : "Impossible d’ajouter ce stock.",
+        variant: "destructive",
+      });
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -162,9 +223,18 @@ const AdminInventory = () => {
             Le stock disponible tient compte des commandes confirmées. La consommation physique est enregistrée à la préparation.
           </p>
         </div>
-        <Button asChild variant="outline">
-          <Link to="/admin/preparation">Liste de préparation</Link>
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button
+            type="button"
+            onClick={openAddStock}
+            disabled={uninitializedCount === 0}
+          >
+            <Plus className="mr-2 h-4 w-4" /> Ajouter un stock
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/admin/preparation">Liste de préparation</Link>
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -194,10 +264,19 @@ const AdminInventory = () => {
           </CardContent>
         </Card>
       ) : inventory.length === 0 ? (
-        <Card><CardContent className="p-8 text-center text-muted-foreground">Aucun produit à gérer.</CardContent></Card>
+        <Card><CardContent className="p-8 text-center text-muted-foreground">Aucun produit au catalogue.</CardContent></Card>
+      ) : initializedProducts.length === 0 ? (
+        <Card>
+          <CardContent className="space-y-2 p-8 text-center">
+            <p className="font-medium">Aucun stock initialisé</p>
+            <p className="text-sm text-muted-foreground">
+              Choisissez un produit avec « Ajouter un stock » pour commencer le suivi.
+            </p>
+          </CardContent>
+        </Card>
       ) : (
         <div className="space-y-4">
-          {inventory.map((item) => {
+          {initializedProducts.map((item) => {
             const form = forms[item.product_id] ?? {
               onHand: String(item.on_hand),
               unit: item.unit,
@@ -217,7 +296,6 @@ const AdminInventory = () => {
                         <span className="rounded-full bg-muted px-2.5 py-1">Physique : {formatQuantity(item.on_hand)} {item.unit}</span>
                         <span className="rounded-full bg-muted px-2.5 py-1">Réservé : {formatQuantity(item.reserved_quantity)} {item.unit}</span>
                         <span className="rounded-full bg-primary/10 px-2.5 py-1 text-primary">Disponible : {formatQuantity(item.available_quantity)} {item.unit}</span>
-                        {!item.initialized && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">À initialiser</span>}
                         {item.initialized && item.physical_low && <span className="rounded-full bg-red-100 px-2.5 py-1 text-red-700">Seuil physique atteint</span>}
                         {item.initialized && item.available_low && <span className="rounded-full bg-red-100 px-2.5 py-1 text-red-700">Seuil disponible atteint</span>}
                       </div>
@@ -295,6 +373,76 @@ const AdminInventory = () => {
           })}
         </div>
       )}
+
+      <Dialog open={isAddStockOpen} onOpenChange={setIsAddStockOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ajouter un stock</DialogTitle>
+            <DialogDescription>
+              Sélectionnez un produit à initialiser. Les autres produits resteront masqués jusqu’à leur ajout.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={initializeStock} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Produit</Label>
+              <Select
+                value={newProductId}
+                onValueChange={(productId) => {
+                  const selectedProduct = uninitializedProducts.find((item) => item.product_id === productId);
+                  setNewProductId(productId);
+                  if (selectedProduct) setNewUnit(selectedProduct.unit);
+                }}
+              >
+                <SelectTrigger><SelectValue placeholder="Choisir un produit" /></SelectTrigger>
+                <SelectContent>
+                  {uninitializedProducts.map((item) => (
+                    <SelectItem key={item.product_id} value={item.product_id}>
+                      {item.product_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Stock physique</Label>
+                <Input type="number" min="0" step="0.001" value={newOnHand}
+                  onChange={(event) => setNewOnHand(event.target.value)} required />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Unité</Label>
+                <Select value={newUnit} onValueChange={(unit: InventoryUnit) => setNewUnit(unit)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {units.map((unit) => (
+                      <SelectItem key={unit.value} value={unit.value}>{unit.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Seuil d’alerte</Label>
+                <Input type="number" min="0" step="0.001" value={newThreshold}
+                  onChange={(event) => setNewThreshold(event.target.value)} required />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Motif</Label>
+              <Input value={newReason} placeholder="Stock initial..."
+                onChange={(event) => setNewReason(event.target.value)} required />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsAddStockOpen(false)}>
+                Annuler
+              </Button>
+              <Button type="submit" disabled={updateInventory.isPending || uninitializedCount === 0}>
+                {updateInventory.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Initialiser le stock
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

@@ -13,6 +13,7 @@ Suivre en temps réel les quantités disponibles en stock et anticiper les besoi
 - **Saisie manuelle du stock :**
   - Unités configurables par produit : kg, g, L, ml ou pièce(s), avec un seuil d'alerte et un motif obligatoire pour chaque ajustement.
   - Les quantités historiques du champ `products.stock` ne sont pas reprises : chaque stock doit être initialisé manuellement.
+  - L'administration ajoute les produits au suivi un par un; les produits dont le stock n'est pas initialisé restent masqués dans la page Stock.
 - **Réservation à la confirmation et consommation à la préparation :**
   - La confirmation réserve immédiatement la quantité disponible. Le stock disponible diminue, mais le stock physique n'est consommé qu'à la validation de la préparation.
   - Une commande reste confirmable même si le stock est insuffisant : le manque est calculé et affiché comme quantité à produire/ajouter.

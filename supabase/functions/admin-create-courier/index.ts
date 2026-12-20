@@ -68,21 +68,22 @@ serve(async (req) => {
       console.error("Unable to list couriers:", couriersError.message);
       return jsonResponse({ error: "Impossible de charger la liste des livreurs." }, 500);
     }
-    const couriersWithEmails: {
-      id: string;
-      first_name: string | null;
-      last_name: string | null;
-      created_at: string;
-      email: string;
-    }[] = [];
-    for (const courier of couriers ?? []) {
-      const { data: authUser, error: authUserError } = await adminClient.auth.admin.getUserById(courier.id);
-      if (authUserError) {
-        console.error("Unable to load courier email:", authUserError.message);
-        return jsonResponse({ error: "Impossible de charger les coordonnées d’un livreur." }, 500);
-      }
-      couriersWithEmails.push({ ...courier, email: authUser.user.email ?? "" });
+    const courierResults = await Promise.all(
+      (couriers ?? []).map(async (courier) => {
+        const { data: authUser, error: authUserError } = await adminClient.auth.admin.getUserById(courier.id);
+        return { courier, authUser, authUserError };
+      }),
+    );
+    const failedResult = courierResults.find(({ authUserError }) => authUserError);
+    if (failedResult?.authUserError) {
+      console.error("Unable to load courier email:", failedResult.authUserError.message);
+      return jsonResponse({ error: "Impossible de charger les coordonnées d’un livreur." }, 500);
     }
+
+    const couriersWithEmails = courierResults.map(({ courier, authUser }) => ({
+      ...courier,
+      email: authUser?.user.email ?? "",
+    }));
     return jsonResponse(couriersWithEmails, 200);
   }
 
