@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, TrendingUp, ArrowLeft, FolderOpen, Gift, Tag, BoxSelect, Megaphone, ShoppingCart, LogOut, Settings, MessageSquare } from "lucide-react";
+import { LayoutDashboard, Package, TrendingUp, ArrowLeft, FolderOpen, Gift, Tag, BoxSelect, Megaphone, ShoppingCart, LogOut, Settings, MessageSquare, Users } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -22,6 +22,7 @@ const items = [
   { title: "Promotions", url: "/admin/promotions", icon: Tag },
   { title: "Codes Promo", url: "/admin/promo-codes", icon: Megaphone },
   { title: "Commandes", url: "/admin/orders", icon: ShoppingCart },
+  { title: "Livreurs", url: "/admin/couriers", icon: Users },
   { title: "Avis Clients", url: "/admin/feedbacks", icon: MessageSquare },
   { title: "Paramètres", url: "/admin/settings", icon: Settings },
 ];

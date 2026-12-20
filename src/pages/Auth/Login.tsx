@@ -35,18 +35,18 @@ const Login = () => {
           description: error.message,
         });
       } else if (data.user) {
-        // Fetch role to verify admin status
+        // Fetch role to verify the authorized space
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
           .select("role")
           .eq("id", data.user.id)
           .single();
 
-        if (profileError || profile?.role !== "admin") {
+        if (profileError || !["admin", "livreur"].includes(profile?.role)) {
           toast({
             variant: "destructive",
             title: "Accès refusé",
-            description: "Ce compte n'a pas les droits d'administration.",
+            description: "Ce compte n'a pas accès à un espace professionnel.",
           });
           await supabase.auth.signOut();
           return;
@@ -54,10 +54,12 @@ const Login = () => {
 
         toast({
           title: "Connexion réussie",
-          description: "Bienvenue dans votre espace d'administration.",
+          description: profile.role === "livreur"
+            ? "Bienvenue dans votre espace livreur."
+            : "Bienvenue dans votre espace d'administration.",
         });
-        
-        navigate("/admin");
+
+        navigate(profile.role === "livreur" ? "/livreur" : "/admin");
       }
     } catch (error) {
       console.error("Login error:", error);

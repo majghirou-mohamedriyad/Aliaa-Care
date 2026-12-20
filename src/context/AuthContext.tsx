@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useRef } from 'r
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
-export type UserRole = 'admin' | 'user';
+export type UserRole = 'admin' | 'livreur' | 'user';
 
 interface Profile {
   id: string;
@@ -17,6 +17,7 @@ interface AuthContextType {
   session: Session | null;
   isLoading: boolean;
   isAdmin: boolean;
+  isLivreur: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -150,6 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     session,
     isLoading,
     isAdmin: profile?.role === 'admin',
+    isLivreur: profile?.role === 'livreur',
     signOut,
   };
 

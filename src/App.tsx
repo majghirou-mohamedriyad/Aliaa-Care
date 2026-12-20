@@ -8,9 +8,11 @@ import { ScrollToTop } from "./components/ScrollToTop";
 import { LanguageSelector } from "./components/LanguageSelector";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { AdminGuard } from "./components/auth/AdminGuard";
+import { LivreurGuard } from "./components/auth/LivreurGuard";
 import { GuestGuard } from "./components/auth/GuestGuard";
 import { ClientLayout } from "./components/layout/ClientLayout";
 import { AdminLayout } from "./components/layout/AdminLayout";
+import { LivreurLayout } from "./components/layout/LivreurLayout";
 import { SEOProvider } from "./seo/provider/SEOProvider";
 
 import { lazy, Suspense } from "react";
@@ -46,6 +48,8 @@ const AdminPromotions = lazy(() => import("./pages/AdminPromotions"));
 const AdminOrders = lazy(() => import("./pages/AdminOrders"));
 const AdminSettings = lazy(() => import("./pages/AdminSettings"));
 const AdminFeedbacks = lazy(() => import("./pages/AdminFeedbacks"));
+const AdminCouriers = lazy(() => import("./pages/AdminCouriers"));
+const LivreurDashboard = lazy(() => import("./pages/LivreurDashboard"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -83,7 +87,7 @@ const URLNormalizer = () => {
 const HostnameRedirect = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { isAdmin, isLoading } = useAuth();
+  const { isAdmin, isLivreur, isLoading } = useAuth();
 
   useEffect(() => {
     if (isLoading) return;
@@ -97,6 +101,8 @@ const HostnameRedirect = () => {
       if (pathname === '/') {
         if (isAdmin) {
           navigate("/admin", { replace: true });
+        } else if (isLivreur) {
+          navigate("/livreur", { replace: true });
         } else {
           navigate("/auth/login", { replace: true });
         }
@@ -107,7 +113,7 @@ const HostnameRedirect = () => {
         navigate("/", { replace: true });
       }
     }
-  }, [navigate, pathname, isAdmin, isLoading]);
+  }, [navigate, pathname, isAdmin, isLivreur, isLoading]);
 
   return null;
 };
@@ -173,6 +179,11 @@ const App = () => (
                 {/* Auth Routes */}
                 <Route path="/auth/login" element={<GuestGuard><Login /></GuestGuard>} />
 
+                {/* Livreur Routes */}
+                <Route path="/livreur" element={<LivreurGuard><LivreurLayout /></LivreurGuard>}>
+                  <Route index element={<LivreurDashboard />} />
+                </Route>
+
                 {/* Admin Routes */}
                 <Route path="/admin" element={<AdminGuard><AdminLayout /></AdminGuard>}>
                   <Route index element={<AdminDashboard />} />
@@ -184,6 +195,7 @@ const App = () => (
                   <Route path="packaging" element={<AdminPackaging />} />
                   <Route path="promotions" element={<AdminPromotions />} />
                   <Route path="orders" element={<AdminOrders />} />
+                  <Route path="couriers" element={<AdminCouriers />} />
                   <Route path="settings" element={<AdminSettings />} />
                   <Route path="feedbacks" element={<AdminFeedbacks />} />
                 </Route>

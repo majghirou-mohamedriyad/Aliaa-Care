@@ -8,13 +8,15 @@ interface GuestGuardProps {
 }
 
 export const GuestGuard = ({ children }: GuestGuardProps) => {
-  const { user, isAdmin, isLoading } = useAuth();
+  const { user, isAdmin, isLivreur, isLoading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!isLoading && user) {
       if (isAdmin) {
         navigate("/admin", { replace: true });
+      } else if (isLivreur) {
+        navigate("/livreur", { replace: true });
       } else {
         navigate("/", { replace: true });
       }
