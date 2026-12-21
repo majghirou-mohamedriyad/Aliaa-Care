@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { useOrders, useUpdateOrderStatus, useDeleteOrder, useBulkDeleteOrders, useUpdateOrderDetails, useUpdateOrderShippingFee, DbOrder } from "@/hooks/useOrders";
 import { useProducts } from "@/hooks/useProducts";
@@ -37,7 +37,6 @@ import {
   Star,
   Check
 } from "lucide-react";
-import { generateInvoice } from "@/utils/invoiceGenerator";
 import { sendFeedbackWhatsAppRequest } from "@/lib/whatsapp";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -96,6 +95,7 @@ const statusConfig = {
   delivered: { label: "Livrée", color: "bg-green-100 text-green-700 border-green-200", icon: CheckCircle },
   cancelled: { label: "Annulée", color: "bg-red-100 text-red-700 border-red-200", icon: XCircle },
 };
+const ORDERS_PAGE_SIZE = 25;
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -269,6 +269,7 @@ const AdminOrders = () => {
   const [pendingStatusOrderIds, setPendingStatusOrderIds] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [visibleOrderCount, setVisibleOrderCount] = useState(ORDERS_PAGE_SIZE);
   const [selectedOrder, setSelectedOrder] = useState<DbOrder | null>(null);
   const [editingOrder, setEditingOrder] = useState<DbOrder | null>(null);
   const [shippingFee, setShippingFee] = useState<number>(0);
@@ -360,16 +361,18 @@ const AdminOrders = () => {
     }
   };
 
-  const filteredOrders = orders.filter((o) => {
-    const matchesSearch =
-      o.order_number.toLowerCase().includes(search.toLowerCase()) ||
-      o.customer_name.toLowerCase().includes(search.toLowerCase()) ||
-      o.customer_phone.includes(search);
+  const filteredOrders = useMemo(() => {
+    const normalizedSearch = search.toLowerCase();
+    return orders.filter((order) => {
+      const matchesSearch =
+        order.order_number.toLowerCase().includes(normalizedSearch) ||
+        order.customer_name.toLowerCase().includes(normalizedSearch) ||
+        order.customer_phone.includes(search);
 
-    const matchesStatus = statusFilter === "all" || o.status === statusFilter;
-
-    return matchesSearch && matchesStatus;
-  });
+      return matchesSearch && (statusFilter === "all" || order.status === statusFilter);
+    });
+  }, [orders, search, statusFilter]);
+  const visibleOrders = filteredOrders.slice(0, visibleOrderCount);
 
   const openWhatsApp = (order: DbOrder) => {
     // Basic phone cleaning: remove non-digits, and handle Moroccan format
@@ -390,6 +393,19 @@ const AdminOrders = () => {
       toast({ title: "Enquête envoyée ✅", description: "La demande d'évaluation a été envoyée avec succès sur WhatsApp." });
     } catch (waError: any) {
       console.error("Failed to send feedback request:", waError);
+    }
+  };
+
+  const handleGenerateInvoice = async (order: DbOrder) => {
+    try {
+      const { generateInvoice } = await import("@/utils/invoiceGenerator");
+      await generateInvoice(order);
+    } catch (error) {
+      toast({
+        title: "Facture impossible à générer",
+        description: error instanceof Error ? error.message : "Une erreur est survenue pendant la génération de la facture.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -422,23 +438,15 @@ const AdminOrders = () => {
     }
   };
 
-  if (isLoading) {
-    return (
-      <>
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-        </div>
-      </>
-    );
-  }
-
   return (
     <>
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="font-serif text-3xl font-bold tracking-tight">Gestion des Commandes</h1>
-            <p className="text-sm text-muted-foreground">{orders.length} commandes au total</p>
+            <p className="text-sm text-muted-foreground">
+              {isLoading ? "Chargement des commandes…" : `${orders.length} commandes au total`}
+            </p>
           </div>
           {selectedOrderIds.length > 0 && (
             <Button
@@ -459,12 +467,18 @@ const AdminOrders = () => {
               <Input
                 placeholder="Rechercher par N°, nom ou téléphone..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setVisibleOrderCount(ORDERS_PAGE_SIZE);
+                }}
                 className="pl-9 pr-9 h-10 w-full"
               />
               {search && (
                 <button
-                  onClick={() => setSearch("")}
+                  onClick={() => {
+                    setSearch("");
+                    setVisibleOrderCount(ORDERS_PAGE_SIZE);
+                  }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <X className="w-4 h-4" />
@@ -486,7 +500,13 @@ const AdminOrders = () => {
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => {
+                setStatusFilter(value);
+                setVisibleOrderCount(ORDERS_PAGE_SIZE);
+              }}
+            >
               <SelectTrigger className="w-full sm:w-[180px] h-10">
                 <SelectValue placeholder="Filtrer par statut" />
               </SelectTrigger>
@@ -535,7 +555,7 @@ const AdminOrders = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredOrders.map((order) => {
+              {visibleOrders.map((order) => {
                 const currentStatus = (order.status && statusConfig[order.status]) ? order.status : 'pending';
                 const statusInfo = statusConfig[currentStatus];
                 const StatusIcon = statusInfo.icon;
@@ -626,7 +646,7 @@ const AdminOrders = () => {
                         size="icon"
                         variant="ghost"
                         className="text-primary"
-                        onClick={() => generateInvoice(order)}
+                        onClick={() => void handleGenerateInvoice(order)}
                         title="Générer facture PDF"
                       >
                         <FileText className="w-4 h-4" />
@@ -647,7 +667,11 @@ const AdminOrders = () => {
               })}
             </tbody>
           </table>
-          {filteredOrders.length === 0 && (
+          {isLoading ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
+            </div>
+          ) : filteredOrders.length === 0 && (
             <div className="p-12 text-center text-muted-foreground">
               <ShoppingBag className="w-10 h-10 mx-auto mb-3 opacity-30" />
               <p>Aucune commande trouvée</p>
@@ -657,7 +681,11 @@ const AdminOrders = () => {
 
         {/* Mobile Cards */}
         <div className="md:hidden space-y-3">
-          {filteredOrders.map((order) => {
+          {isLoading ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
+            </div>
+          ) : visibleOrders.map((order) => {
             const currentStatus = (order.status && statusConfig[order.status]) ? order.status : 'pending';
             const statusInfo = statusConfig[currentStatus];
             const StatusIcon = statusInfo.icon;
@@ -724,7 +752,7 @@ const AdminOrders = () => {
                     <Button size="icon" variant="ghost" onClick={() => openWhatsApp(order)} className="text-green-600 hover:text-green-700 hover:bg-green-50 h-9 w-9 shrink-0">
                       <WhatsAppIcon className="w-4 h-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" onClick={() => generateInvoice(order)} className="text-primary h-9 w-9 shrink-0">
+                    <Button size="icon" variant="ghost" onClick={() => void handleGenerateInvoice(order)} className="text-primary h-9 w-9 shrink-0">
                       <FileText className="w-4 h-4" />
                     </Button>
                     <Button size="icon" variant="ghost" className="text-destructive h-9 w-9 shrink-0" onClick={() => setOrderToDelete(order.id)} disabled={!!order.stock_prepared_at}>
@@ -736,6 +764,21 @@ const AdminOrders = () => {
             );
           })}
         </div>
+        {!isLoading && visibleOrders.length < filteredOrders.length && (
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-sm text-muted-foreground">
+              {visibleOrders.length} commande(s) affichée(s) sur {filteredOrders.length}
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => setVisibleOrderCount((current) =>
+                Math.min(current + ORDERS_PAGE_SIZE, filteredOrders.length)
+              )}
+            >
+              Afficher les {Math.min(ORDERS_PAGE_SIZE, filteredOrders.length - visibleOrders.length)} suivantes
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Order Details Dialog */}
@@ -938,7 +981,7 @@ const AdminOrders = () => {
                       <Star className="w-4 h-4 text-amber-500 fill-amber-500" /> Demander Avis
                     </Button>
                   )}
-                  <Button variant="outline" className="h-10 sm:h-11 px-4 sm:px-6 rounded-none gap-2 shadow-sm text-xs sm:text-sm flex-1 sm:flex-initial" onClick={() => generateInvoice(selectedOrder)}>
+                  <Button variant="outline" className="h-10 sm:h-11 px-4 sm:px-6 rounded-none gap-2 shadow-sm text-xs sm:text-sm flex-1 sm:flex-initial" onClick={() => void handleGenerateInvoice(selectedOrder)}>
                     <FileText className="w-4 h-4" /> Facture PDF
                   </Button>
                 </div>
