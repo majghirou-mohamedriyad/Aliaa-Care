@@ -48,7 +48,7 @@ export function useAddCategory() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["categories"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["categories"] }); },
   });
 }
 
@@ -59,7 +59,7 @@ export function useUpdateCategory() {
       const { error } = await supabase.from("categories").update(updates).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["categories"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["categories"] }); },
   });
 }
 
@@ -70,7 +70,7 @@ export function useDeleteCategory() {
       const { error } = await supabase.from("categories").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["categories"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["categories"] }); },
   });
 }
 
@@ -81,6 +81,6 @@ export function useBulkDeleteCategories() {
       const { error } = await supabase.from("categories").delete().in("id", ids);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["categories"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["categories"] }); },
   });
 }

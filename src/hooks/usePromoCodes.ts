@@ -42,7 +42,7 @@ export const useAddPromoCode = () => {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["promo_codes"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["promo_codes"] }); },
   });
 };
 
@@ -53,7 +53,7 @@ export const useDeletePromoCode = () => {
       const { error } = await supabase.from("promo_codes").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["promo_codes"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["promo_codes"] }); },
   });
 };
 
@@ -64,7 +64,7 @@ export const useBulkDeletePromoCodes = () => {
       const { error } = await supabase.from("promo_codes").delete().in("id", ids);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["promo_codes"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["promo_codes"] }); },
   });
 };
 
@@ -75,7 +75,7 @@ export const useUpdatePromoCode = () => {
       const { error } = await supabase.from("promo_codes").update(updates).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["promo_codes"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["promo_codes"] }); },
   });
 };
 
@@ -117,6 +117,6 @@ export const useIncrementPromoUsage = () => {
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["promo_codes"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["promo_codes"] }); },
   });
 };

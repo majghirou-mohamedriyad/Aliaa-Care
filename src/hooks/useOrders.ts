@@ -63,7 +63,7 @@ export function useUpdateOrderStatus() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["orders"] }); },
   });
 }
 
@@ -80,7 +80,7 @@ export function useUpdateOrderShippingFee() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["orders"] }); },
   });
 }
 
@@ -91,7 +91,7 @@ export function useDeleteOrder() {
       const { error } = await supabase.from("orders").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["orders"] }); },
   });
 }
 
@@ -102,7 +102,7 @@ export function useBulkDeleteOrders() {
       const { error } = await supabase.from("orders").delete().in("id", ids);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["orders"] }); },
   });
 }
 
@@ -142,7 +142,7 @@ export function useUpdateOrderDetails() {
       });
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["orders"] }); },
   });
 }
 
@@ -198,7 +198,7 @@ export function useAddOrder() {
       
       return { id: orderId, ...order, status: 'pending' };
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["orders"] }); },
   });
 }
 

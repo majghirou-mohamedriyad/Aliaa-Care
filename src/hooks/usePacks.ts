@@ -163,7 +163,7 @@ export function useAddPack() {
       }
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["packs"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["packs"] }); },
   });
 }
 
@@ -238,7 +238,7 @@ export function useUpdatePack() {
         }
       }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["packs"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["packs"] }); },
   });
 }
 
@@ -249,7 +249,7 @@ export function useDeletePack() {
       const { error } = await supabase.from("packs").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["packs"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["packs"] }); },
   });
 }
 
@@ -260,7 +260,7 @@ export function useBulkDeletePacks() {
       const { error } = await supabase.from("packs").delete().in("id", ids);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["packs"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["packs"] }); },
   });
 }
 
@@ -271,7 +271,7 @@ export function useTogglePackActive() {
       const { error } = await supabase.from("packs").update({ active }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["packs"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["packs"] }); },
   });
 }
 
@@ -282,6 +282,6 @@ export function useTogglePackFreeShipping() {
       const { error } = await supabase.from("packs").update({ free_shipping }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["packs"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["packs"] }); },
   });
 }

@@ -33,7 +33,7 @@ export const useCreatePackaging = () => {
       const { error } = await supabase.from("packaging").insert(p);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["packaging"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["packaging"] }); },
   });
 };
 
@@ -44,7 +44,7 @@ export const useUpdatePackaging = () => {
       const { error } = await supabase.from("packaging").update(updates).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["packaging"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["packaging"] }); },
   });
 };
 
@@ -55,7 +55,7 @@ export const useDeletePackaging = () => {
       const { error } = await supabase.from("packaging").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["packaging"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["packaging"] }); },
   });
 };
 
@@ -66,6 +66,6 @@ export const useBulkDeletePackaging = () => {
       const { error } = await supabase.from("packaging").delete().in("id", ids);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["packaging"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["packaging"] }); },
   });
 };

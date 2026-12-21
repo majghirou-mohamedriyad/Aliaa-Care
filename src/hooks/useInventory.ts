@@ -64,9 +64,9 @@ export function useSetProductInventory() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["inventory"] });
-      queryClient.invalidateQueries({ queryKey: ["preparation"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["inventory"] });
+      void queryClient.invalidateQueries({ queryKey: ["preparation"] });
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 }
@@ -96,9 +96,9 @@ export function useMarkOrderPrepared() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["inventory"] });
-      queryClient.invalidateQueries({ queryKey: ["preparation"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["inventory"] });
+      void queryClient.invalidateQueries({ queryKey: ["preparation"] });
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 }

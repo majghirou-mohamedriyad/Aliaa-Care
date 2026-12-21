@@ -138,7 +138,7 @@ export function useAddProduct() {
       }
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["products"] }); },
   });
 }
 
@@ -210,7 +210,7 @@ export function useUpdateProduct() {
         }
       }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["products"] }); },
   });
 }
 
@@ -221,7 +221,7 @@ export function useDeleteProduct() {
       const { error } = await supabase.from("products").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["products"] }); },
   });
 }
 
@@ -232,7 +232,7 @@ export function useBulkDeleteProducts() {
       const { error } = await supabase.from("products").delete().in("id", ids);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["products"] }); },
   });
 }
 
@@ -243,7 +243,7 @@ export function useToggleProductActive() {
       const { error } = await supabase.from("products").update({ active }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["products"] }); },
   });
 }
 
@@ -254,7 +254,7 @@ export function useToggleProductFreeShipping() {
       const { error } = await supabase.from("products").update({ free_shipping }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["products"] }); },
   });
 }
 

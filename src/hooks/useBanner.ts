@@ -60,6 +60,6 @@ export function useUpdateBanner() {
         if (error) throw error;
       }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["banner"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["banner"] }); },
   });
 }

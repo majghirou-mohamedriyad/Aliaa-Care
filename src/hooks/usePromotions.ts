@@ -128,7 +128,7 @@ export function useCreatePromotion() {
       }
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["promotions"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["promotions"] }); },
   });
 }
 
@@ -142,7 +142,7 @@ export function useUpdatePromotion() {
         throw new Error(error.message || error.details || error.hint || JSON.stringify(error));
       }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["promotions"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["promotions"] }); },
   });
 }
 
@@ -156,7 +156,7 @@ export function useDeletePromotion() {
         throw new Error(error.message || error.details || JSON.stringify(error));
       }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["promotions"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["promotions"] }); },
   });
 }
 
@@ -170,6 +170,6 @@ export function useBulkDeletePromotions() {
         throw new Error(error.message || error.details || JSON.stringify(error));
       }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["promotions"] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["promotions"] }); },
   });
 }

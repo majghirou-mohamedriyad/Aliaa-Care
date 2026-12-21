@@ -99,8 +99,8 @@ const AdminCouriers = () => {
       if (data?.error) throw new Error(data.error);
       return data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["admin", "couriers"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "couriers"] });
       setFirstName("");
       setLastName("");
       setEmail("");
@@ -141,8 +141,8 @@ const AdminCouriers = () => {
       if (data?.error) throw new Error(data.error);
       return data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["admin", "couriers"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "couriers"] });
       setEditingCourier(null);
       setEditPassword("");
       toast({ title: "Livreur modifié", description: "Les informations du compte ont été mises à jour." });
@@ -166,8 +166,8 @@ const AdminCouriers = () => {
       if (data?.error) throw new Error(data.error);
       return data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["admin", "couriers"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "couriers"] });
       setCourierToDelete(null);
       toast({ title: "Livreur supprimé", description: "Le compte ne peut plus se connecter." });
     },
