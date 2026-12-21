@@ -20,6 +20,16 @@ export interface DbOrder {
   items: { id?: string; product_id: string | null; product_name: string; quantity: number; unit_price: number; cost_price: number; selected_flavors?: string[]; selected_weight?: string | number | null }[];
 }
 
+const createStatusHistoryStep = (status: DbOrder["status"]) => ({
+  status,
+  date: new Date().toISOString(),
+  label: status === "pending" ? "En attente"
+    : status === "confirmed" ? "Confirmée"
+      : status === "preparing" ? "En préparation"
+        : status === "shipped" ? "Expédiée"
+          : status === "delivered" ? "Livrée" : "Annulée",
+});
+
 export function useOrders() {
   return useQuery({
     queryKey: ["orders"],
@@ -41,29 +51,48 @@ export function useUpdateOrderStatus() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, status, currentHistory = [] }: { id: string; status: DbOrder['status']; currentHistory?: DbOrder['status_history'] }) => {
-      const newStep = {
-        status,
-        date: new Date().toISOString(),
-        label: status === 'pending' ? 'En attente' : 
-               status === 'confirmed' ? 'Confirmée' : 
-               status === 'preparing' ? 'En préparation' :
-               status === 'shipped' ? 'Expédiée' : 
-               status === 'delivered' ? 'Livrée' : 'Annulée'
-      };
+      const newStep = createStatusHistoryStep(status);
 
       const { data, error } = await supabase
         .from("orders")
-        .update({ 
+        .update({
           status,
           status_history: [...currentHistory, newStep]
         })
         .eq("id", id)
-        .select()
+        .select("id")
         .single();
       if (error) throw error;
       return data;
     },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["orders"] }); },
+    onMutate: async ({ id, status, currentHistory = [] }) => {
+      await qc.cancelQueries({ queryKey: ["orders"] });
+      const previousOrder = qc.getQueryData<DbOrder[]>(["orders"])?.find((order) => order.id === id);
+      if (previousOrder) {
+        const newStep = createStatusHistoryStep(status);
+        qc.setQueryData<DbOrder[]>(["orders"], (orders) =>
+          orders?.map((order) => order.id === id
+            ? {
+                ...order,
+                status,
+                status_history: [...(order.status_history ?? currentHistory), newStep],
+              }
+            : order),
+        );
+      }
+      return { previousOrder, orderId: id };
+    },
+    onError: (_error, _variables, context) => {
+      const previousOrder = context?.previousOrder;
+      if (previousOrder && context) {
+        qc.setQueryData<DbOrder[]>(["orders"], (orders) =>
+          orders?.map((order) => order.id === context.orderId ? previousOrder : order),
+        );
+      }
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["orders"] });
+    },
   });
 }
 

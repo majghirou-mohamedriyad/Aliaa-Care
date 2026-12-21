@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useOrders, useUpdateOrderStatus, useDeleteOrder, useBulkDeleteOrders, useUpdateOrderDetails, useUpdateOrderShippingFee, DbOrder } from "@/hooks/useOrders";
 import { useProducts } from "@/hooks/useProducts";
@@ -265,6 +265,8 @@ const AdminOrders = () => {
   const bulkDeleteOrders = useBulkDeleteOrders();
   const updateOrderDetails = useUpdateOrderDetails();
   const { toast } = useToast();
+  const pendingStatusOrderIdsRef = useRef(new Set<string>());
+  const [pendingStatusOrderIds, setPendingStatusOrderIds] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedOrder, setSelectedOrder] = useState<DbOrder | null>(null);
@@ -393,6 +395,10 @@ const AdminOrders = () => {
 
   const handleStatusChange = async (orderId: string, newStatus: DbOrder['status']) => {
     const order = orders.find(o => o.id === orderId);
+    if (!order || order.status === newStatus || pendingStatusOrderIdsRef.current.has(orderId)) return;
+    pendingStatusOrderIdsRef.current.add(orderId);
+    setPendingStatusOrderIds((current) => [...current, orderId]);
+
     try {
       await updateStatus.mutateAsync({
         id: orderId,
@@ -410,6 +416,9 @@ const AdminOrders = () => {
         description: error instanceof Error ? error.message : "Impossible de mettre à jour le statut",
         variant: "destructive",
       });
+    } finally {
+      pendingStatusOrderIdsRef.current.delete(orderId);
+      setPendingStatusOrderIds((current) => current.filter((id) => id !== orderId));
     }
   };
 
@@ -557,7 +566,10 @@ const AdminOrders = () => {
                       <div className="flex justify-center">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <button className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${statusInfo.color} transition-opacity hover:opacity-80`}>
+                            <button
+                              disabled={pendingStatusOrderIds.includes(order.id)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${statusInfo.color} transition-opacity hover:opacity-80 disabled:cursor-wait disabled:opacity-70`}
+                            >
                               <StatusIcon className="w-3.5 h-3.5" />
                               {statusInfo.label}
                               <ChevronDown className="w-3 h-3 opacity-50" />
@@ -668,7 +680,10 @@ const AdminOrders = () => {
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${statusInfo.color}`}>
+                        <button
+                          disabled={pendingStatusOrderIds.includes(order.id)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${statusInfo.color} disabled:cursor-wait disabled:opacity-70`}
+                        >
                           <StatusIcon className="w-3.5 h-3.5" />
                           {statusInfo.label}
                         </button>
