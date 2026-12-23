@@ -199,7 +199,8 @@ const App = () => (
                   <Route path="orders" element={<AdminOrders />} />
                   <Route path="inventory" element={<AdminInventory />} />
                   <Route path="preparation" element={<AdminPreparation />} />
-                  <Route path="couriers" element={<AdminCouriers />} />
+                  <Route path="agents" element={<AdminCouriers />} />
+                  <Route path="couriers" element={<Navigate to="/admin/agents" replace />} />
                   <Route path="settings" element={<AdminSettings />} />
                   <Route path="feedbacks" element={<AdminFeedbacks />} />
                 </Route>
