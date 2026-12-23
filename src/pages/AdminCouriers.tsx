@@ -107,8 +107,8 @@ const AdminCouriers = () => {
       setPassword("");
       setShowPassword(false);
       toast({
-        title: "Livreur créé",
-        description: "Le compte est prêt. Communiquez ses identifiants au livreur de manière sécurisée.",
+        title: "Agent créé",
+        description: "Le compte est prêt. Communiquez ses identifiants au Agent de manière sécurisée.",
       });
     },
     onError: (error) => {
@@ -145,13 +145,13 @@ const AdminCouriers = () => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "couriers"] });
       setEditingCourier(null);
       setEditPassword("");
-      toast({ title: "Livreur modifié", description: "Les informations du compte ont été mises à jour." });
+      toast({ title: "Agent modifié", description: "Les informations du compte ont été mises à jour." });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
         title: "Modification impossible",
-        description: error.message || "Impossible de modifier ce livreur.",
+        description: error.message || "Impossible de modifier ce Agent.",
       });
     },
   });
@@ -169,13 +169,13 @@ const AdminCouriers = () => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "couriers"] });
       setCourierToDelete(null);
-      toast({ title: "Livreur supprimé", description: "Le compte ne peut plus se connecter." });
+      toast({ title: "Agent supprimé", description: "Le compte ne peut plus se connecter." });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
         title: "Suppression impossible",
-        description: error.message || "Impossible de supprimer ce livreur.",
+        description: error.message || "Impossible de supprimer ce Agent.",
       });
     },
   });
@@ -203,12 +203,12 @@ const AdminCouriers = () => {
 
   return (
     <>
-      <MetaManager title="Gestion des livreurs" />
+      <MetaManager title="Gestion des agents" />
       <div className="mx-auto max-w-5xl space-y-6">
         <div>
-          <h1 className="mt-1 font-serif text-2xl sm:text-3xl">Gestion des livreurs</h1>
+          <h1 className="mt-1 font-serif text-2xl sm:text-3xl">Gestion des agents</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Créez des comptes qui donnent accès uniquement à l’espace livreur.
+            Créez des comptes qui donnent accès uniquement à l’espace Agent.
           </p>
         </div>
 
@@ -216,10 +216,10 @@ const AdminCouriers = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <Plus className="h-5 w-5 text-primary" />
-              Ajouter un livreur
+              Ajouter un Agent
             </CardTitle>
             <CardDescription>
-              Le livreur se connectera avec son adresse e-mail et le mot de passe initial choisi ici. Le mot de passe ne pourra pas être consulté après création.
+              Le Agent se connectera avec son adresse e-mail et le mot de passe initial choisi ici. Le mot de passe ne pourra pas être consulté après création.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -288,7 +288,7 @@ const AdminCouriers = () => {
                   ) : (
                     <Plus className="mr-2 h-4 w-4" />
                   )}
-                  Créer le compte livreur
+                  Créer le compte Agent
                 </Button>
               </div>
             </form>
@@ -299,10 +299,10 @@ const AdminCouriers = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <Users className="h-5 w-5 text-primary" />
-              Livreurs enregistrés
+              Agents enregistrés
             </CardTitle>
             <CardDescription>
-              {courierList.length} compte{courierList.length === 1 ? "" : "s"} livreur
+              {courierList.length} compte{courierList.length === 1 ? "" : "s"} Agent
               {courierList.length === 1 ? "" : "s"}
             </CardDescription>
           </CardHeader>
@@ -313,10 +313,10 @@ const AdminCouriers = () => {
               </div>
             ) : couriersQuery.isError ? (
               <p className="py-4 text-sm text-destructive">
-                Impossible de charger la liste des livreurs : {couriersQuery.error.message}
+                Impossible de charger la liste des Agents : {couriersQuery.error.message}
               </p>
             ) : courierList.length === 0 ? (
-              <p className="py-4 text-sm text-muted-foreground">Aucun livreur n’a encore été ajouté.</p>
+              <p className="py-4 text-sm text-muted-foreground">Aucun Agent n’a encore été ajouté.</p>
             ) : (
               <ul className="divide-y divide-border">
                 {courierList.map((courier) => (
@@ -327,7 +327,7 @@ const AdminCouriers = () => {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate font-medium">
-                          {[courier.first_name, courier.last_name].filter(Boolean).join(" ") || "Livreur"}
+                          {[courier.first_name, courier.last_name].filter(Boolean).join(" ") || "Agent"}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {courier.email}
@@ -340,8 +340,8 @@ const AdminCouriers = () => {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={`Modifier ${courier.first_name || "le"} ${courier.last_name || "livreur"}`}
-                        title="Modifier le livreur"
+                        aria-label={`Modifier ${courier.first_name || "le"} ${courier.last_name || "Agent"}`}
+                        title="Modifier le Agent"
                         onClick={() => openEditDialog(courier)}
                       >
                         <Pencil className="h-4 w-4" />
@@ -351,8 +351,8 @@ const AdminCouriers = () => {
                         variant="ghost"
                         size="icon"
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        aria-label={`Supprimer ${courier.first_name || "le"} ${courier.last_name || "livreur"}`}
-                        title="Supprimer le livreur"
+                        aria-label={`Supprimer ${courier.first_name || "le"} ${courier.last_name || "Agent"}`}
+                        title="Supprimer le Agent"
                         onClick={() => setCourierToDelete(courier)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -373,7 +373,7 @@ const AdminCouriers = () => {
         >
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>Modifier le livreur</DialogTitle>
+              <DialogTitle>Modifier le Agent</DialogTitle>
               <DialogDescription>
                 Modifiez ses coordonnées ou définissez un nouveau mot de passe. Laissez le mot de passe vide pour le conserver.
               </DialogDescription>
@@ -454,7 +454,7 @@ const AdminCouriers = () => {
         >
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Supprimer ce livreur ?</AlertDialogTitle>
+              <AlertDialogTitle>Supprimer ce Agent ?</AlertDialogTitle>
               <AlertDialogDescription>
                 Le compte de {courierToDelete?.first_name} {courierToDelete?.last_name} sera supprimé et ne pourra plus se connecter. Cette action est irréversible.
               </AlertDialogDescription>

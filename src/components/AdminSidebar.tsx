@@ -24,7 +24,7 @@ const items = [
   { title: "Commandes", url: "/admin/orders", icon: ShoppingCart },
   { title: "Stock", url: "/admin/inventory", icon: Warehouse },
   { title: "Préparation", url: "/admin/preparation", icon: ClipboardList },
-  { title: "Livreurs", url: "/admin/couriers", icon: Users },
+  { title: "Agents", url: "/admin/agents", icon: Users },
   { title: "Avis Clients", url: "/admin/feedbacks", icon: MessageSquare },
   { title: "Paramètres", url: "/admin/settings", icon: Settings },
 ];
