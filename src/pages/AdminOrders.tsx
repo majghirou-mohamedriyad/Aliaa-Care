@@ -427,9 +427,14 @@ const AdminOrders = () => {
         await handleSendFeedbackRequest(order);
       }
     } catch (error) {
+      const errorMessage = error instanceof Error
+        ? error.message
+        : typeof error === "object" && error !== null && "message" in error && typeof error.message === "string"
+          ? error.message
+          : "Impossible de mettre à jour le statut";
       toast({
         title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de mettre à jour le statut",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
